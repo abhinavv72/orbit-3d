@@ -239,19 +239,6 @@ html[data-motion="off"] *::after {
   scroll-behavior: auto !important;
 }
 
-/* Follow the OS before preference detection; an explicit choice takes priority. */
-@media (prefers-reduced-motion: reduce) {
-  html:not([data-motion="on"]),
-  html:not([data-motion="on"]) *,
-  html:not([data-motion="on"]) *::before,
-  html:not([data-motion="on"]) *::after {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
 /* Pop-ups used to hide the page scrollbar, which re-laid out the whole page and
    resized both 3D scenes on every open. The page is held still by smooth-scroll. */
 html body[data-scroll-locked] {

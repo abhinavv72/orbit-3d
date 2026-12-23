@@ -12,7 +12,7 @@ export function createCounterMotion(api: ChibiSceneApi, model: CounterModel, onA
     update(total: number, available: boolean) {
       const digits = counterDigits(total, available);
       const animate = previous.length === digits.length && !previous.includes("-") && available
-        && !document.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+        && !document.hidden && document.documentElement.dataset.motion !== "off";
       model.slots.forEach((slot, index) => {
         api.setNodeVisible(slot.id, index < digits.length);
         if (index >= digits.length) return;

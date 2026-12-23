@@ -3,7 +3,6 @@
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import Particles from "@/components/Particles";
-import MotionNudge from "@/components/motion-nudge";
 import PromoToast from "@/components/promo-toast";
 import { usePerfProfile } from "@/hooks/use-perf-profile";
 
@@ -34,7 +33,6 @@ export default function AppOverlays() {
       {desktop && isHome && process.env.NEXT_PUBLIC_WS_URL && <RemoteCursors />}
       {desktop && !isResume && !disableDecorative && <ElasticCursor />}
       {desktop && isHome && <RadialMenu />}
-      {isHome && <MotionNudge />}
       <PromoToast />
     </>
   );

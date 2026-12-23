@@ -3,14 +3,14 @@
 import * as React from "react";
 
 /**
- * Cross-component motion preference: an explicit user override of the OS
- * `prefers-reduced-motion` setting, toggleable from the menu. Every
+ * Cross-component motion preference, toggleable from the menu. Animations are
+ * on by default, even when the OS asks for reduced motion. Every
  * `usePerfProfile()` caller reads the same value (module-level store +
  * useSyncExternalStore) and the choice persists.
  *
  *   "on"  → force full motion / 3D
  *   "off" → force reduced motion (drop the 3D scene & decorative effects)
- *   null  → follow the OS preference
+ *   null  → no choice made: full motion
  */
 export type MotionPref = "on" | "off" | null;
 
@@ -25,12 +25,12 @@ function ensureMotionInit() {
     const v = localStorage.getItem(MOTION_PREF_KEY);
     motionPref = v === "on" || v === "off" ? v : null;
   } catch {
-    /* storage blocked — fall back to following the OS */
+    /* storage blocked — keep the default (on) */
   }
   motionInitialized = true;
 }
 
-/** Set the explicit motion preference, or pass null to follow the OS again. */
+/** Set the explicit motion preference, or pass null to clear it. */
 export function setMotionPreference(pref: MotionPref) {
   motionPref = pref;
   try {
@@ -40,11 +40,6 @@ export function setMotionPreference(pref: MotionPref) {
     /* ignore */
   }
   motionListeners.forEach((l) => l());
-}
-
-/** Opt back into full motion/3D despite `prefers-reduced-motion` (the nudge). */
-export function enableMotion() {
-  setMotionPreference("on");
 }
 
 function subscribeMotion(listener: () => void) {
@@ -86,12 +81,8 @@ function useFull3D() {
  * low-end hardware instead of running full-tilt everywhere.
  */
 export type PerfProfile = {
-  /** Effective reduced-motion (OS pref, unless the user opted back into motion). */
+  /** The visitor turned animations off in the menu (also true until detection runs). */
   reducedMotion: boolean;
-  /** Raw OS-level `prefers-reduced-motion`, ignoring the user override. */
-  rawReducedMotion: boolean;
-  /** User has explicitly opted back into full motion/3D. */
-  motionEnabled: boolean;
   /** Small viewport (phone-sized). */
   isMobile: boolean;
   /** Phone or touch tablet: one small 3D planet, no mouse-only extras, simple fades. */
@@ -128,7 +119,6 @@ function detectSaveData(): boolean {
 
 export function usePerfProfile(): PerfProfile {
   const [state, setState] = React.useState({
-    reducedMotion: false,
     isMobile: false,
     lite: false,
     saveData: false,
@@ -136,7 +126,6 @@ export function usePerfProfile(): PerfProfile {
   });
 
   React.useEffect(() => {
-    const motionMq = matchMedia("(prefers-reduced-motion: reduce)");
     const mobileMq = matchMedia("(max-width: 768px)");
     // Phones and touch tablets: two WebGL scenes ran at 4-10 fps on a mid-range
     // phone, so they get the CSS planet and stars instead.
@@ -144,7 +133,6 @@ export function usePerfProfile(): PerfProfile {
 
     const update = () =>
       setState({
-        reducedMotion: motionMq.matches,
         isMobile: mobileMq.matches,
         lite: liteMq.matches,
         saveData: detectSaveData(),
@@ -152,17 +140,15 @@ export function usePerfProfile(): PerfProfile {
       });
 
     update();
-    motionMq.addEventListener("change", update);
     mobileMq.addEventListener("change", update);
     liteMq.addEventListener("change", update);
     return () => {
-      motionMq.removeEventListener("change", update);
       mobileMq.removeEventListener("change", update);
       liteMq.removeEventListener("change", update);
     };
   }, []);
 
-  const { reducedMotion: rawReducedMotion, isMobile, lite: touch, saveData, ready } = state;
+  const { isMobile, lite: touch, saveData, ready } = state;
   const full = useFull3D();
   const lite = touch && !full;
   const motionPref = React.useSyncExternalStore(
@@ -172,10 +158,8 @@ export function usePerfProfile(): PerfProfile {
   );
 
   return React.useMemo<PerfProfile>(() => {
-    // Explicit preference wins; otherwise follow the OS.
-    const reducedMotion =
-      !ready || (motionPref === "on" ? false : motionPref === "off" ? true : rawReducedMotion);
-    const motionEnabled = motionPref === "on";
+    // Animations are on for everyone unless the visitor turns them off in the menu.
+    const reducedMotion = !ready || motionPref === "off";
     // The 3D scenes run only on desktop-class screens, and never with reduced
     // motion or Data Saver. No capability heuristics: see detectSaveData.
     const lowEnd = saveData;
@@ -185,8 +169,6 @@ export function usePerfProfile(): PerfProfile {
     const maxDpr = isMobile ? 1.5 : 2;
     return {
       reducedMotion,
-      rawReducedMotion,
-      motionEnabled,
       isMobile,
       lite,
       lowEnd,
@@ -196,5 +178,5 @@ export function usePerfProfile(): PerfProfile {
       maxDpr,
       ready,
     };
-  }, [rawReducedMotion, motionPref, isMobile, lite, saveData, ready]);
+  }, [motionPref, isMobile, lite, saveData, ready]);
 }

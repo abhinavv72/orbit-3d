@@ -28,8 +28,8 @@
     z-index: 1;
   }
 }
-/* Phones and reduced motion get no 3D, so show the page straight away. */
-@media (max-width: 768px), (prefers-reduced-motion: reduce), (pointer: coarse) and (max-width: 1180px) {
+/* Phones and touch tablets get no 3D, so show the page straight away. */
+@media (max-width: 768px), (pointer: coarse) and (max-width: 1180px) {
   .introduction {
     display: none;
   }

@@ -7,8 +7,7 @@ import { Button } from "./ui/button";
 /**
  * Menu control to toggle reduced motion. Flips the effective motion state to an
  * explicit, persisted preference: turning it off drops the 3D scene, particles
- * and decorative animations; turning it on brings them back — overriding the OS
- * `prefers-reduced-motion` setting either way.
+ * and decorative animations; turning it on brings them back. On is the default.
  */
 export default function MotionToggle({ className }: { className?: string }) {
   const { ready, reducedMotion } = usePerfProfile();
