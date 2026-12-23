@@ -1,0 +1,36 @@
+.body {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 30px;
+
+  a {
+    color: hsl(var(--foreground));
+    text-decoration: none;
+    text-transform: uppercase;
+  }
+
+  p {
+    margin: 0px;
+    display: flex;
+    overflow: hidden;
+    font-size: 32px;
+    padding-right: 30px;
+    padding-top: 10px;
+    font-weight: 800;
+  }
+}
+
+@media only screen and (min-width: 1000px) {
+  .body {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    column-gap: 5vw;
+    align-items: start;
+    margin: 56px 0 40px 32px;
+
+    p {
+      font-size: min(3.4vw, 56px);
+      padding-right: 0;
+    }
+  }
+}

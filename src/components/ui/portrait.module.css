@@ -1,0 +1,44 @@
+/* A cut-out portrait in a glowing ring; the head rises just above the ring. */
+.portrait {
+  position: relative;
+  flex-shrink: 0;
+  aspect-ratio: 1;
+  isolation: isolate;
+}
+.ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background:
+    radial-gradient(circle at 28% 30%, rgb(84 152 200 / 0.95), transparent 62%) padding-box,
+    radial-gradient(circle at 80% 72%, rgb(214 132 62 / 0.9), transparent 58%) padding-box,
+    linear-gradient(#0c1626, #0c1626) padding-box,
+    linear-gradient(135deg, #9fd8ff, rgb(159 216 255 / 0.25) 45%, #ffb86b) border-box;
+  box-shadow: -10px -6px 34px -14px rgb(159 216 255 / 0.65), 10px 10px 34px -12px rgb(255 184 107 / 0.6);
+  transition: box-shadow 0.35s ease;
+}
+/* Same width as the ring but 1/6 taller, so only the lower half follows the circle. */
+.window {
+  position: absolute;
+  inset: auto 2px 2px;
+  aspect-ratio: 6 / 7;
+  overflow: hidden;
+  border-radius: 0 0 50% 50% / 0 0 42.857% 42.857%;
+}
+.window img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform-origin: 50% 100%;
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .portrait:hover img {
+    transform: scale(1.045);
+  }
+  .portrait:hover .ring {
+    box-shadow: -14px -8px 44px -12px rgb(159 216 255 / 0.85), 14px 14px 44px -10px rgb(255 184 107 / 0.8);
+  }
+}

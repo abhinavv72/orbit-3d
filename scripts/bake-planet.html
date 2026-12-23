@@ -1,0 +1,87 @@
+<!doctype html>
+<title>Planet texture baker</title>
+<!--
+  Draws the two planet textures. Open in a browser, then save each picture into
+  public/assets/space/ as surface.webp and masks.webp.
+  surface: colour (square root). masks: r = cloud cover, g = city lights.
+  Baked ahead of time because Windows took over 4 s to compile this shader.
+-->
+<script type="module">
+const vertex = `attribute vec2 a; varying vec2 vUv; void main(){ vUv = a * 0.5 + 0.5; gl_Position = vec4(a, 0.0, 1.0); }`;
+const fragment = `
+  varying vec2 vUv;
+  
+  // Each axis needs its own weight, otherwise the terrain comes out mirrored.
+  float hash(vec3 p) {
+    p = fract(p * vec3(0.1031, 0.1137, 0.0973));
+    p += dot(p, p.yzx + 33.33);
+    return fract((p.x * 1.7 + p.y) * p.z + p.x);
+  }
+  float noise(vec3 x) {
+    vec3 i = floor(x), f = fract(x);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+      mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y),
+      f.z);
+  }
+  float fbm(vec3 p) {
+    float sum = 0.0, amp = 0.5;
+    for (int i = 0; i < OCTAVES; i++) {
+      sum += amp * noise(p);
+      p = p * 2.03 + 7.1;
+      amp *= 0.5;
+    }
+    return sum;
+  }
+
+  void main() {
+    float phi = vUv.x * 6.28318531;
+    float theta = (1.0 - vUv.y) * 3.14159265;
+    // Same mapping as THREE.SphereGeometry, so the texture has no seam.
+    vec3 p = vec3(-cos(phi) * sin(theta), cos(theta), sin(phi) * sin(theta));
+  #ifdef SURFACE
+    vec3 q = p * 2.1 + 20.0;
+    float land = fbm(q + fbm(q * 1.7) * 1.1);
+    float detail = fbm(q * 5.0);
+    vec3 color = mix(vec3(0.012, 0.045, 0.085), vec3(0.26, 0.07, 0.03), smoothstep(0.44, 0.54, land));
+    color = mix(color, vec3(0.66, 0.31, 0.13), smoothstep(0.54, 0.74, land + detail * 0.12));
+    color *= 0.72 + detail * 0.6;
+    color = mix(color, vec3(0.46, 0.57, 0.66), smoothstep(0.95, 1.02, abs(p.y) + detail * 0.12));
+    gl_FragColor = vec4(sqrt(color), 1.0);
+  #else
+    float cloud = smoothstep(0.52, 0.74, fbm(p * vec3(2.6, 5.2, 2.6) + vec3(0.0, 4.0, 0.0)));
+    vec3 q = p * 2.1 + 20.0;
+    float land = fbm(q + fbm(q * 1.7) * 1.1);
+    float cities = smoothstep(0.7, 0.86, noise(p * 46.0)) * smoothstep(0.5, 0.6, land);
+    gl_FragColor = vec4(cloud, cities, 0.0, 1.0);
+  #endif
+  }
+`;
+function bake(name, defines) {
+  const canvas = Object.assign(document.createElement("canvas"), { width: 2048, height: 1024 });
+  const gl = canvas.getContext("webgl", { preserveDrawingBuffer: true, antialias: false });
+  const program = gl.createProgram();
+  for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, "precision highp float;\n#define OCTAVES 5\n" + defines + fragment]]) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+    gl.attachShader(program, shader);
+  }
+  gl.linkProgram(program);
+  gl.useProgram(program);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.bindAttribLocation(program, 0, "a");
+  gl.vertexAttribPointer(gl.getAttribLocation(program, "a"), 2, gl.FLOAT, false, 0, 0);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  const image = new Image();
+  image.src = canvas.toDataURL("image/webp", 0.86);
+  image.title = name;
+  document.body.append(image);
+  return image.src;
+}
+window.baked = { surface: bake("surface", "#define SURFACE\n"), masks: bake("masks", "") };
+</script>

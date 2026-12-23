@@ -1,0 +1,86 @@
+<!doctype html>
+<title>Small planet map baker</title>
+<!--
+  Draws the small planet maps used by globe.tsx. Open in a browser and save
+  each picture as public/assets/space/planet-NAME.webp.
+-->
+<script type="module">
+const vertex = `attribute vec2 a; varying vec2 vUv; void main(){ vUv = a * 0.5 + 0.5; gl_Position = vec4(a, 0.0, 1.0); }`;
+const fragment = `precision highp float;
+#define OCTAVES 5
+  varying vec2 vUv;
+  uniform vec3 uLow, uMid, uHigh, uStretch;
+  uniform float uSeed, uWarp;
+  // Each axis needs its own weight, otherwise the terrain comes out mirrored.
+  float hash(vec3 p) {
+    p = fract(p * vec3(0.1031, 0.1137, 0.0973));
+    p += dot(p, p.yzx + 33.33);
+    return fract((p.x * 1.7 + p.y) * p.z + p.x);
+  }
+  float noise(vec3 x) {
+    vec3 i = floor(x), f = fract(x);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+      mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y),
+      f.z);
+  }
+  float fbm(vec3 p) {
+    float sum = 0.0, amp = 0.5;
+    for (int i = 0; i < OCTAVES; i++) {
+      sum += amp * noise(p);
+      p = p * 2.03 + 7.1;
+      amp *= 0.5;
+    }
+    return sum;
+  }
+
+  void main() {
+    float phi = vUv.x * 6.28318531, theta = (1.0 - vUv.y) * 3.14159265;
+    vec3 p = vec3(-cos(phi) * sin(theta), cos(theta), sin(phi) * sin(theta));
+    vec3 q = p * uStretch + uSeed;
+    float n = fbm(q + fbm(q * 1.6) * uWarp);
+    vec3 color = mix(uLow, uMid, smoothstep(0.3, 0.52, n));
+    color = mix(color, uHigh, smoothstep(0.52, 0.72, n));
+    gl_FragColor = vec4(color * (0.8 + 0.4 * fbm(q * 5.0)), 1.0);
+  }`;
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+const PLANETS = {
+  ember: { colors: ["#3a1410", "#b4512b", "#ffc48a"], stretch: [2.2, 2.2, 2.2], warp: 1.3, seed: 11 },
+  gold: { colors: ["#6b4a1f", "#d9a14e", "#fff0cf"], stretch: [0.9, 6.5, 0.9], warp: 0.7, seed: 31 },
+  ice: { colors: ["#123a63", "#4fa3d4", "#eaf8ff"], stretch: [2.6, 2.6, 2.6], warp: 0.9, seed: 47 },
+  moss: { colors: ["#0c2f3a", "#2f8a63", "#d8efb2"], stretch: [2.4, 2.8, 2.4], warp: 1.1, seed: 63 },
+  violet: { colors: ["#231a52", "#7a5cc9", "#f2c6e6"], stretch: [1.1, 4.8, 1.1], warp: 1.2, seed: 83 },
+};
+window.baked = {};
+for (const [name, { colors, stretch, warp, seed }] of Object.entries(PLANETS)) {
+  const canvas = Object.assign(document.createElement("canvas"), { width: 768, height: 384 });
+  const gl = canvas.getContext("webgl", { preserveDrawingBuffer: true, antialias: false });
+  const program = gl.createProgram();
+  for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+    gl.attachShader(program, shader);
+  }
+  gl.linkProgram(program);
+  gl.useProgram(program);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const a = gl.getAttribLocation(program, "a");
+  gl.enableVertexAttribArray(a);
+  gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+  const at = (key) => gl.getUniformLocation(program, key);
+  ["uLow", "uMid", "uHigh"].forEach((key, i) => gl.uniform3fv(at(key), rgb(colors[i])));
+  gl.uniform3fv(at("uStretch"), stretch);
+  gl.uniform1f(at("uWarp"), warp);
+  gl.uniform1f(at("uSeed"), seed);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  const image = new Image();
+  image.src = canvas.toDataURL("image/webp", 0.82);
+  image.title = `planet-${name}`;
+  document.body.append(image);
+  window.baked[`planet-${name}`] = image.src;
+}
+</script>

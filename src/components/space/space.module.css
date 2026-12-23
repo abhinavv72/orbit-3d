@@ -1,0 +1,213 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -5;
+  pointer-events: none;
+  background:
+    radial-gradient(60vw 50vh at 12% 8%, rgb(28 74 110 / 0.28), transparent 70%),
+    radial-gradient(55vw 60vh at 92% 88%, rgb(122 52 24 / 0.2), transparent 70%);
+}
+
+.launch {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 100vh;
+  z-index: -4;
+  overflow: hidden;
+  pointer-events: none;
+}
+.stillStars {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(1px 1px at 20px 30px, #fff, transparent),
+    radial-gradient(1px 1px at 130px 90px, #bfe3ff, transparent),
+    radial-gradient(1.5px 1.5px at 210px 170px, #ffd9ae, transparent),
+    radial-gradient(1px 1px at 70px 210px, #fff, transparent);
+  background-size: 260px 240px;
+  opacity: 0.55;
+}
+.stillPlanet {
+  position: absolute;
+  right: 7vw;
+  top: 24vh;
+  width: min(36vw, 52vh);
+}
+@media (max-width: 1023px) {
+  .stillPlanet {
+    top: auto;
+    right: -14vw;
+    bottom: -4vh;
+    width: min(74vw, 44vh);
+  }
+}
+
+/* 3D planet on phones: the box is 1.8 planets wide to fit the glow and belt */
+.phonePlanet {
+  position: absolute;
+  inset: -40%;
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+.phonePlanetOn {
+  opacity: 1;
+}
+.globe.swapped {
+  opacity: 0;
+  transition: opacity 0.5s ease 0.5s;
+}
+
+.panel {
+  position: relative;
+  pointer-events: auto;
+  border: 1px solid rgb(159 216 255 / 0.16);
+  border-radius: 14px;
+  background: linear-gradient(160deg, rgb(13 24 38 / 0.93), rgb(5 9 17 / 0.94));
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .panel:hover {
+    border-color: rgb(159 216 255 / 0.42);
+    box-shadow: 0 18px 50px -24px rgb(159 216 255 / 0.5);
+  }
+}
+
+.card {
+  transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.25s ease-out;
+  background:
+    radial-gradient(24rem 18rem at var(--mx, 75%) var(--my, 0%), rgb(159 216 255 / 0.14), transparent 70%),
+    linear-gradient(155deg, #16283b, #0a121e 60%);
+  box-shadow: 0 40px 80px -30px rgb(0 0 0 / 0.8);
+}
+.scan {
+  background: repeating-linear-gradient(90deg, #dfe9f2 0 2px, transparent 2px 5px, #dfe9f2 5px 6px, transparent 6px 10px);
+}
+
+.globe {
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 50%;
+  isolation: isolate;
+  /* a planet-like base, seen until the map has loaded or if it cannot */
+  background: linear-gradient(200deg, color-mix(in srgb, var(--glow) 85%, #fff), color-mix(in srgb, var(--glow) 45%, #1d3a52) 45%, #1d3a52);
+  box-shadow: 0 0 36px -8px color-mix(in srgb, var(--glow) 65%, transparent);
+  transition: box-shadow 0.4s ease, transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+/* two copies of a 2:1 map; sliding by one copy loops without a jump */
+.globe::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 400%;
+  background: var(--map) 0 0 / 50% 100% repeat-x;
+}
+.globe[data-turning]::before {
+  animation: turn 48s linear infinite;
+}
+/* drawn unseen behind the loading screen, so the first real planet is instant */
+.warmup {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  opacity: 0.01;
+}
+.globe::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 70% 26%, rgb(255 255 255 / 0.16), transparent 40%, rgb(2 5 12 / 0.3) 72%, rgb(2 5 12 / 0.72) 100%);
+  box-shadow: inset -5px 5px 14px -3px color-mix(in srgb, var(--glow) 80%, transparent);
+}
+@keyframes turn {
+  to { transform: translateX(-50%); }
+}
+
+.planetButton:hover .globe,
+.planetButton:focus-visible .globe {
+  transform: scale(1.07);
+  box-shadow: 0 0 60px -4px var(--glow);
+}
+
+.star {
+  fill: #fff;
+  transition: r 0.3s ease;
+}
+.starHalo {
+  fill: #ffb86b;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.starOn .starHalo {
+  opacity: 0.28;
+}
+.starOn .star {
+  fill: #ffb86b;
+}
+
+.navLabel {
+  opacity: 0;
+  transform: translateX(6px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.navStop:hover .navLabel,
+.navStop:focus-visible .navLabel {
+  opacity: 1;
+  transform: none;
+}
+
+/* work travelling through the steps of an automation */
+.flow {
+  position: relative;
+}
+.flow li::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  height: calc(100% + 1.5rem);
+  border-left: 1px dashed rgb(159 216 255 / 0.45);
+}
+.flow li:last-child::before {
+  display: none;
+}
+.flowDot {
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+  width: 13px;
+  height: 13px;
+  border: 2px solid #ffb86b;
+  border-radius: 50%;
+  background: #0a121e;
+}
+.flowDot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #ffb86b;
+  opacity: 0;
+  animation: arrive 4.8s ease-in-out infinite;
+}
+.flow li:nth-child(2) .flowDot::after { animation-delay: 0.6s; }
+.flow li:nth-child(3) .flowDot::after { animation-delay: 1.2s; }
+.flow li:nth-child(4) .flowDot::after { animation-delay: 1.8s; }
+@keyframes arrive {
+  0%, 30%, 100% { opacity: 0; }
+  12% { opacity: 1; }
+}
+@media (min-width: 768px) {
+  .flow li::before {
+    left: 13px;
+    top: 6px;
+    width: calc(100% + 1rem - 13px);
+    height: 0;
+    border-left: 0;
+    border-top: 1px dashed rgb(159 216 255 / 0.45);
+  }
+}
