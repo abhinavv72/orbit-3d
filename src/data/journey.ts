@@ -55,7 +55,7 @@ export const ROLE_WINS: Record<number, { short: string; planet: string; size: nu
     short: "HighRadius", planet: "ice", size: 96,
     wins: [
       { value: "1,000+", label: "documents processed a week" },
-      { value: "15%", label: "better automation efficiency" },
+      { value: "30%", label: "better automation efficiency" },
       { value: "3rd place", label: "in the capstone hackathon" },
     ],
   },

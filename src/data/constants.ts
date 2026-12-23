@@ -328,7 +328,7 @@ export const EXPERIENCE: Experience[] = [
     title: "Full Stack Intern",
     company: "HighRadius · Bhubaneswar",
     description: [
-      "Automated B2B invoice-processing workflows covering 1000+ documents a week, improving automation efficiency by 15%.",
+      "Automated B2B invoice-processing workflows covering 1000+ documents a week, improving automation efficiency by 30%.",
       "Built the invoice management platform with Java, React.js and SQL.",
     ],
     skills: [
